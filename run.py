@@ -1,10 +1,13 @@
 
 import asyncio
 import os
+from dotenv import load_dotenv
 
 from highrise import __main__
 from highrise.__main__ import BotDefinition
 from bot import AltaFarraBot
+
+load_dotenv("/home/container/.env")
 
 
 async def main():
@@ -13,7 +16,7 @@ async def main():
     token = os.getenv("HIGHRISE_TOKEN")
 
     if not token:
-        raise ValueError("Falta configurar HIGHRISE_TOKEN")
+        raise ValueError("Falta configurar HIGHRISE_TOKEN en .env")
 
     bot = AltaFarraBot()
     definitions = [BotDefinition(bot, room_id, token)]
@@ -23,5 +26,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
-
