@@ -1,16 +1,2 @@
-# Bot dependencies for Render deployment
-# Core bot functionality
+
 highrise-bot-sdk==23.3.4
-
-# Audio and media processing
-aiohttp==3.9.5
-aiofiles==24.1.0
-yt-dlp==2024.8.6
-mutagen==1.47.0
-
-# AI services - using compatible versions
-openai==0.28.1
-replicate==0.15.0
-
-# Dependency compatibility fixes
-typing_extensions==3.10.0.2
