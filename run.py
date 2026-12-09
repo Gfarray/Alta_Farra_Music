@@ -15,7 +15,7 @@ async def main():
     token = os.getenv("HIGHRISE_TOKEN")
 
     if not token:
-        raise ValueError("Missing HIGHRISE_TOKEN in private environment variables.")
+        raise ValueError("Falta HIGHRISE_TOKEN en las variables de entorno privadas.")
 
     bot = SEA()
     threading.Thread(target=start_streaming, args=(bot,), daemon=True).start()
