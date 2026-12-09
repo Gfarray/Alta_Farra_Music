@@ -1,3 +1,6 @@
 highrise-bot-sdk==23.3.4
 python-dotenv
 yt-dlp
+aiohttp
+aiofiles
+mutagen
