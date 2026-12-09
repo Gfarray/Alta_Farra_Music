@@ -100,23 +100,15 @@ def get_message(key, **kwargs):
     """Get message"""
     return MESSAGES[key].format(**kwargs)
 
-# Icecast server configuration - Zeno.fm settings
-SERVER_HOST = "link.zeno.fm" # dont change.
-SERVER_PORT = 80 # dont change
-MOUNT_POINT = "/wrmddxrooeyvv" # mount point from your settings
-STREAM_USERNAME = "source" # dont change
-STREAM_PASSWORD = "dIL0u18k" # your mount password from settings
+# Caster.fm / Icecast source settings. Keep credentials in private environment variables.
+SERVER_HOST = os.getenv("ICECAST_HOST", "morcast.caster.fm")
+SERVER_PORT = int(os.getenv("ICECAST_PORT", "15387"))
+MOUNT_POINT = os.getenv("ICECAST_MOUNT", "/BlJgF")
+STREAM_USERNAME = os.getenv("ICECAST_USERNAME", "source")
+STREAM_PASSWORD = os.getenv("ICECAST_PASSWORD", "")
 
-AUDIO_FILES = [
-    "Nothing.mp3"
-]
-
-# Check if audio files exist, if not create a simple fallback
-import os
-if not os.path.exists("Nothing.mp3"):
-    # Create a simple text file as placeholder for now
-    with open("Nothing.mp3", "w") as f:
-        f.write("# Placeholder audio file - replace with actual MP3")
+# No fake MP3 placeholder: wait until a real request or playlist track is available.
+AUDIO_FILES = []
 
 # BotDefinition imported from highrise
 
@@ -399,6 +391,10 @@ class SEA(BaseBot):
             await self.highrise.set_outfit(outfit)
 
     async def on_chat(self, user: User, message: str):
+        # Accept !commands as aliases while keeping the original slash commands.
+        if message.startswith("!"):
+            message = "/" + message[1:]
+
         if message.startswith("/remove"):
             if not user.username in ownerz:
                 return
@@ -1314,7 +1310,7 @@ class SEA(BaseBot):
                     await download_queue.put(None)
                     return
                 break
-            asyncio.sleep(1)
+            await asyncio.sleep(1)
         else:
             print("Failed to get audio info after retries")
             await download_queue.put(None)
@@ -1447,7 +1443,7 @@ class SEA(BaseBot):
         while True:
             try:
                 if not self.req_files:
-                    await self.highrise.chat("Şarkı isteği kalmadı. Şarkı istemek için /play yazın.")
+                    await self.highrise.chat("No song requests left. Type /play to request a song.")
             except:
                 pass
             await asyncio.sleep(277)
@@ -1497,50 +1493,50 @@ def get_ordinal(n):
     return str(n) + suffix
 
 def connect_to_icecast():
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 30)
-        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 10)
-        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
-        sock.connect((SERVER_HOST, SERVER_PORT))
-        print("Connected to Icecast server.")
+    if not STREAM_PASSWORD:
+        print("ICECAST_PASSWORD is missing. Add it as a private environment variable.")
+        return None
 
-        auth = f"source:{STREAM_PASSWORD}"
+    try:
+        sock = socket.create_connection((SERVER_HOST, SERVER_PORT), timeout=15)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+
+        auth = f"{STREAM_USERNAME}:{STREAM_PASSWORD}"
         headers = (
             f"PUT {MOUNT_POINT} HTTP/1.1\r\n"
-            f"Host: {SERVER_HOST}\r\n"
+            f"Host: {SERVER_HOST}:{SERVER_PORT}\r\n"
             f"Authorization: Basic {base64.b64encode(auth.encode()).decode()}\r\n"
             f"Content-Type: audio/mpeg\r\n"
-            f"User-Agent: Icecast/2.4.0\r\n"
-            f"ice-name: ROBINS MUSIC\r\n"
+            f"User-Agent: Alta_Farra_Music\r\n"
+            f"ice-name: Alta_Farra_Music\r\n"
             f"ice-genre: Various\r\n"
-            f"ice-url: https://stream.zeno.fm{MOUNT_POINT}\r\n"
             f"ice-public: 1\r\n"
             f"ice-audio-info: bitrate=128000;samplerate=44100;channels=2\r\n"
-            f"Connection: close\r\n"
+            f"Connection: keep-alive\r\n"
             f"\r\n"
         )
-        sock.sendall(headers.encode('utf-8'))
+        sock.sendall(headers.encode("utf-8"))
+        response = sock.recv(1024).decode("utf-8", errors="replace")
+        print(f"Caster.fm response: {response.splitlines()[0] if response else 'No response'}")
 
-        response = sock.recv(1024).decode('utf-8')
-        print(f"Server response: {response}")
-
-        if "HTTP/1.0 200 OK" in response:
-            print("Authentication successful.")
-        else:
-            print("Unexpected server response. Closing connection.")
+        if " 200 " not in response and " 200\r" not in response:
             sock.close()
             return None
         return sock
     except Exception as e:
-        print(f"Connection error: {e}")
+        print(f"Caster.fm connection error: {e}")
         return None
-
 
 def start_streaming(bot_instance):
     try:
         while True:
+            # Do not open a source connection until there is audio to broadcast.
+            has_requests = bool(bot_instance.req_files)
+            has_playlist = bool(playlist)
+            if not has_requests and not has_playlist:
+                time.sleep(3)
+                continue
+
             sock = connect_to_icecast()
             if sock:
                 try:
@@ -1566,11 +1562,10 @@ def start_streaming(bot_instance):
                                 audio_file = erm['url']
                                 print(f"Streaming from playlist: {erm['title']}")
                         
-                        # Default to Nothing.mp3 when queue is empty
+                        # No placeholder audio: close and wait for a real track.
                         if audio_file is None:
-                            audio_file = random.choice(AUDIO_FILES)
-                            # Don't spam console when playing default audio
-                            # print(f"Streaming default audio: {audio_file}")
+                            sock.close()
+                            break
 
                         success = stream_audio(sock, audio_file, bot_instance)
                         
