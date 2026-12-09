@@ -32,70 +32,60 @@ from HRDB import ownerz, playlist, user_ticket, vip_users, msg, restrict, promo,
 
 invite = "675f21fcecbfd6b18c0474f3"
 
-# Bot messages - English only
+# Mensajes del bot en español
 MESSAGES = {
-    # Play command messages
-    "song_processing": "Your request is being processed. Please be patient.",
-    "ticket_cost_note": "• Note: Requests cost 1 ticket. Don't waste your tickets. If your requested song is not found, your ticket will be refunded.",
-    "song_added": "🎵 {title}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• ({duration}) added to queue\n (requested by @{user})",
-    "song_failed": "Your song could not be added. Please avoid requesting songs already in queue and songs longer than 8 minutes.",
-    "ticket_refunded": "Your ticket has been refunded to your wallet. Please try again.",
-    "song_already_queued": "Song is already in queue.",
-    "no_tickets": "You don't have enough tickets.",
-    "check_prices": "Type /rlist to see price list.",
-    "vip_limit": "VIP users can play maximum 2 songs simultaneously. Wait until your current song finishes.",
-    "user_limit": "You can only play 1 song at a time. Wait until your current song finishes.",
-    "song_banned": "This song is banned. Your ticket has been refunded.",
-    "specify_song": "Please specify a song name after /play command.",
-    "links_not_supported": "Links are not currently supported, add as song - artist.",
-    "no_playlists": "\n You cannot add playlists. Request one song at a time",
-    
-    # Wallet and tickets
-    "remaining_tickets": "Tickets remaining in your wallet: {tickets}",
-    "total_tickets": "Total tickets in your wallet: {tickets}",
-    "wallet_updated_5g": "{username}'s wallet updated with 2 tickets for 5g tip.",
-    "wallet_updated_10g": "{username}'s wallet updated with 3 tickets for 10g tip.",
-    "wallet_updated": "{username}'s wallet updated with {tickets} tickets for {amount}g tip.",
-    "bot_wallet": "Sir, my current balance is {gold} gold!",
-    "no_access": "You cannot access this command",
-    "min_tip_5g": "Give at least 5g tip to buy tickets.",
-    "already_vip": "You are already VIP, you don't need tickets.",
-    "vip_extended": "Your VIP period has been extended. Thanks for the gold tip. <3",
-    "vip_added": "You have been added to VIP users. If you experience any issues, message @Atknz. Enjoy <3",
-    "vip_note": "\n*NOTE*: Your VIP started on {date}, make sure to renew your VIP before the {day} of next month.",
-    
-    # Bot status and info
-    "now_playing": "🎵 Now playing: {title}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {duration}\n (requested by @{user})",
-    "now_playing_no_user": "🎵 Now playing: {title}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {duration}",
-    "no_requests": "No song requests left. Type /play to request a song.",
-    "bot_position_set": "Bot position set to: {location}",
-    "promo_cleared": "Promo list cleared.",
-    "promo_empty": "Promo list is already empty.",
-    "operation_cancelled": "Operation cancelled.",
-    "bitrate_updated": "Audio bitrate successfully updated to {bitrate}.",
-    "current_bitrate": "Currently streaming audio at {bitrate}bps.",
-    "bitrate_confirm": "Are you sure you want to change audio bitrate to {bitrate}?",
-    "bitrate_warning": "This may affect the audio stream.\nType 'yes' to confirm, 'no' to cancel.",
-    "invalid_bitrate": "Invalid command, usage: /bitrate [number]k\nExample: /bitrate 256k",
-    "bot_restarting": "Bot is restarting...",
-    
-    # Welcome messages
-    "welcome_new": "Welcome to the room <3.\nType /verify to this bot to get free tickets. Each song request costs 1 ticket.",
-    "welcome_commands": "Type /play 'song' to request a song. Type /help for all commands.",
-    "welcome_support": "If the bot malfunctions, message @Atknz",
-    "welcome_back": "Welcome back to the room <3.\nType /wallet to check your ticket info. Type /help for all commands.",
-    "welcome_old_account": "Welcome to the room <3.\nThis is a music bot. Type /rlist for price list, each song request costs 1 ticket. Type /wallet to check your ticket info. Type /play to request a song.",
-    "account_verified": "Your account has been verified.",
-    "free_tickets": "You received 3 free tickets!",
-    "account_too_new": "Your account must be at least 30 days old.",
-    
-    # Error and misc messages
-    "error_occurred": "Error occurred: {error}. Please inform @Atknz",
-    "cannot_use_command": "You cannot use this command.",
-    "invalid_format": "Invalid format. Usage: {usage}",
-    "only_owner_command": "This command can only be used by the bot owner."
+    "song_processing": "Tu solicitud está siendo procesada. Por favor, espera.",
+    "ticket_cost_note": "• Nota: cada solicitud cuesta 1 boleto. Si no encontramos la canción, te devolveremos el boleto.",
+    "song_added": "🎵 {title}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• ({duration}) añadida a la cola\n (solicitada por @{user})",
+    "song_failed": "No se pudo añadir la canción. Evita solicitar canciones que ya estén en la cola o que duren más de 8 minutos.",
+    "ticket_refunded": "Tu boleto fue devuelto a tu cartera. Inténtalo de nuevo.",
+    "song_already_queued": "Esa canción ya está en la cola.",
+    "no_tickets": "No tienes suficientes boletos.",
+    "check_prices": "Escribe /rlist para ver la lista de precios.",
+    "vip_limit": "Los usuarios VIP pueden tener un máximo de 2 canciones en la cola. Espera a que termine una de tus canciones.",
+    "user_limit": "Solo puedes tener 1 canción en la cola. Espera a que termine tu canción actual.",
+    "song_banned": "Esta canción está prohibida. Tu boleto ha sido devuelto.",
+    "specify_song": "Escribe el nombre de una canción después del comando /play.",
+    "links_not_supported": "Por ahora no se aceptan enlaces. Escribe el nombre de la canción y el artista.",
+    "no_playlists": "\n No puedes añadir listas de reproducción. Solicita una canción a la vez.",
+    "remaining_tickets": "Boletos disponibles en tu cartera: {tickets}",
+    "total_tickets": "Total de boletos en tu cartera: {tickets}",
+    "wallet_updated_5g": "La cartera de {username} recibió 2 boletos por su propina de 5g.",
+    "wallet_updated_10g": "La cartera de {username} recibió 3 boletos por su propina de 10g.",
+    "wallet_updated": "La cartera de {username} recibió {tickets} boletos por su propina de {amount}g.",
+    "bot_wallet": "Mi saldo actual es de {gold} de oro.",
+    "no_access": "No tienes permiso para usar este comando.",
+    "min_tip_5g": "Envía una propina de al menos 5g para comprar boletos.",
+    "already_vip": "Ya eres VIP, no necesitas boletos.",
+    "vip_extended": "Tu período VIP se ha extendido. ¡Gracias por tu propina de oro! <3",
+    "vip_added": "Has sido añadido a la lista VIP. Si tienes algún problema, envía un mensaje a @Atknz. ¡Disfruta! <3",
+    "vip_note": "\n*NOTA*: Tu membresía VIP comenzó el {date}. Recuerda renovarla antes del día {day} del próximo mes.",
+    "now_playing": "🎵 Reproduciendo ahora: {title}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {duration}\n (solicitada por @{user})",
+    "now_playing_no_user": "🎵 Reproduciendo ahora: {title}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {duration}",
+    "no_requests": "No quedan canciones solicitadas. Escribe /play para pedir una canción.",
+    "bot_position_set": "Posición del bot establecida en: {location}",
+    "promo_cleared": "La lista de promociones ha sido vaciada.",
+    "promo_empty": "La lista de promociones ya está vacía.",
+    "operation_cancelled": "Operación cancelada.",
+    "bitrate_updated": "La calidad de transmisión se actualizó correctamente a {bitrate}.",
+    "current_bitrate": "La transmisión está funcionando actualmente a {bitrate} bps.",
+    "bitrate_confirm": "¿Seguro que quieres cambiar la calidad de transmisión a {bitrate}?",
+    "bitrate_warning": "Esto puede afectar la transmisión de audio.\nEscribe 'yes' para confirmar o 'no' para cancelar.",
+    "invalid_bitrate": "Comando no válido. Uso: /bitrate [número]k\nEjemplo: /bitrate 256k",
+    "bot_restarting": "El bot se está reiniciando...",
+    "welcome_new": "¡Bienvenido a la sala! <3\nEscribe /verify al bot para recibir boletos gratis. Cada canción solicitada cuesta 1 boleto.",
+    "welcome_commands": "Escribe /play 'canción' para solicitar música. Escribe /help para ver todos los comandos.",
+    "welcome_support": "Si el bot presenta algún problema, envía un mensaje a @Atknz.",
+    "welcome_back": "¡Bienvenido de nuevo a la sala! <3\nEscribe /wallet para consultar tus boletos y /help para ver los comandos.",
+    "welcome_old_account": "¡Bienvenido a la sala! <3\nEste es un bot musical. Escribe /rlist para ver los precios. Cada canción cuesta 1 boleto. Usa /wallet para consultar tu cartera y /play para pedir música.",
+    "account_verified": "Tu cuenta ha sido verificada.",
+    "free_tickets": "¡Has recibido 3 boletos gratis!",
+    "account_too_new": "Tu cuenta debe tener al menos 30 días de antigüedad.",
+    "error_occurred": "Ocurrió un error: {error}. Por favor, informa a @Atknz.",
+    "cannot_use_command": "No puedes utilizar este comando.",
+    "invalid_format": "Formato no válido. Uso: {usage}",
+    "only_owner_command": "Este comando solo puede utilizarlo el dueño del bot."
 }
-
 def get_message(key, **kwargs):
     """Get message"""
     return MESSAGES[key].format(**kwargs)
@@ -278,12 +268,12 @@ class SEA(BaseBot):
                 if joined_at <= one_month_ago:
                     if not username in user_ticket:
                         user_ticket[username] = 3
-                        await self.highrise.send_message(conversation_id, "Your account has been verified.")
-                        await self.highrise.send_message(conversation_id, "You received 3 free tickets!")
+                        await self.highrise.send_message(conversation_id, "Tu cuenta ha sido verificada.")
+                        await self.highrise.send_message(conversation_id, "¡Has recibido 3 boletos gratis!")
                         if not user_id in ids:
                             ids.append(user_id)
                 else:
-                    await self.highrise.send_message(conversation_id, "Your account must be at least 30 days old.")
+                    await self.highrise.send_message(conversation_id, "Tu cuenta debe tener al menos 30 días de antigüedad.")
         except Exception as e:
             print(e)
 
@@ -293,7 +283,7 @@ class SEA(BaseBot):
 
     async def invite_all(self, user):
         if not user.username in ownerz:
-            await self.highrise.send_whisper(user.id, "You cannot use this command.")
+            await self.highrise.send_whisper(user.id, "No tienes permiso para usar este comando.")
             return
         try:
             # Automatically get Room ID
@@ -303,7 +293,7 @@ class SEA(BaseBot):
                 await self.highrise.send_message(
                     message_id,
                     message_type="invite",
-                    content="Join this room!", 
+                    content="¡Únete a esta sala!", 
                     room_id=invite_room)
                 await asyncio.sleep(3)
         except Exception as e:
@@ -317,14 +307,14 @@ class SEA(BaseBot):
                 try:
                     outfit_item.active_palette = color_palette
                 except:
-                    await self.highrise.chat(f"Bot is not wearing any items from '{category}' category.")
+                    await self.highrise.chat(f"El bot no lleva ningún artículo de la categoría '{category}' category.")
                     return
         await self.highrise.set_outfit(outfit)
 
     async def equip(self, item_name: str):
         items = (await self.webapi.get_items(item_name=item_name)).items
         if not items:
-            await self.highrise.chat(f"Item '{item_name}' not found.")
+            await self.highrise.chat(f"Artículo '{item_name}' no encontrado.")
             return
 
         item = items[0]
@@ -337,15 +327,15 @@ class SEA(BaseBot):
             if item.rarity == Rarity.NONE:
                 pass
             elif not item.is_purchasable:
-                await self.highrise.chat(f"Item '{item_name}' cannot be purchased.")
+                await self.highrise.chat(f"Artículo '{item_name}' no se puede comprar.")
                 return
             else:
                 try:
                     response = await self.highrise.buy_item(item_id)
                     if response != "success":
-                        await self.highrise.chat(f"Failed to purchase item '{item_name}'.")
+                        await self.highrise.chat(f"No se pudo comprar el artículo '{item_name}'.")
                         return
-                    await self.highrise.chat(f"Item '{item_name}' purchased successfully.")
+                    await self.highrise.chat(f"Artículo '{item_name}' se compró correctamente.")
                 except Exception as e:
                     await self.highrise.chat(f"Error purchasing '{item_name}': {e}")
                     return
@@ -404,7 +394,7 @@ class SEA(BaseBot):
                     _, category = parts
                     await self.remove(category)
                 else:
-                    await self.highrise.send_whisper(user.id, "Invalid format. Usage: /remove [item_name]")
+                    await self.highrise.send_whisper(user.id, "Formato no válido. Uso: /remove [item_name]")
             except:
                 pass
 
@@ -417,7 +407,7 @@ class SEA(BaseBot):
                     item_name = message.split(maxsplit=1)[1].strip()  # Get everything after /equip
                     await self.equip(item_name)
                 else:
-                    await self.highrise.send_whisper(user.id, "Invalid format. Usage: /equip [item_name]")
+                    await self.highrise.send_whisper(user.id, "Formato no válido. Uso: /equip [item_name]")
             except:
                 pass
 
@@ -431,9 +421,9 @@ class SEA(BaseBot):
                     color_palette = int(color_palette)  # Convert to integer
                     await self.color(category, color_palette)
                 except ValueError:
-                    await self.highrise.send_whisper(user.id, "Color palette must be a number.")
+                    await self.highrise.send_whisper(user.id, "El número de la paleta de color debe ser válido.")
             else:
-                await self.highrise.send_whisper(user.id, "Invalid format. Usage: /color [category] [palette_number]")
+                await self.highrise.send_whisper(user.id, "Formato no válido. Uso: /color [category] [palette_number]")
 
         if message.startswith("/invite"):
             try:
@@ -460,7 +450,7 @@ class SEA(BaseBot):
         if message.lower() == "no":
             if user.username == "Atknz" or user.username in ownerz:
                 if user.username in self.choices:
-                    await self.highrise.send_whisper(user.id, "Operation cancelled.")
+                    await self.highrise.send_whisper(user.id, "Operación cancelada.")
                     del self.choices[user.username]
 
         if message.lower() == "yes":
@@ -472,7 +462,7 @@ class SEA(BaseBot):
                     del self.choices[user.username]
 
         if message.startswith("/cbit") and (user.username == "Atknz" or user.username in ownerz):
-            await self.highrise.send_whisper(user.id, f"Currently streaming audio at {self.bitrate}bps.")
+            await self.highrise.send_whisper(user.id, f"Transmitiendo audio actualmente a {self.bitrate}bps.")
 
         if message.startswith("/bitrate ") and (user.username == "Atknz" or user.username in ownerz):
             parts = message.split(" ")
@@ -605,7 +595,7 @@ class SEA(BaseBot):
                     if file_info.get('user'):
                         await self.highrise.send_whisper(
                             user.id,
-                            f"🎵 {index + 1}: {now}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {audio_length}\n (requested by @{file_info['user']})"
+                            f"🎵 {index + 1}: {now}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {audio_length}\n (solicitada por @{file_info['user']})"
                         )
                     else:
                         await self.highrise.send_whisper(
@@ -629,9 +619,9 @@ class SEA(BaseBot):
                 now_playing = self.now[0]
                 now = self.now[0]['title']
                 if self.now[0]['user']:
-                    await self.highrise.send_whisper(user.id, f"🎵 Now playing: {now}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {self.now[0]['audio_length']}\n (@{now_playing['user']} requested)")
+                    await self.highrise.send_whisper(user.id, f"🎵 Reproduciendo ahora: {now}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {self.now[0]['audio_length']}\n (@{now_playing['user']} requested)")
                 else:
-                    await self.highrise.send_whisper(user.id, f"🎵 Now playing: {now}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {self.now[0]['audio_length']}")
+                    await self.highrise.send_whisper(user.id, f"🎵 Reproduciendo ahora: {now}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {self.now[0]['audio_length']}")
             except IndexError:
                 await self.highrise.send_whisper(user.id, "Nothing is currently playing.")
             except Exception as e:
@@ -860,7 +850,7 @@ class SEA(BaseBot):
                     else:
                         await self.highrise.send_whisper(user.id, "You don't have enough tickets")
             except Exception as e:
-                print(f"An error occurred: {e}")
+                print(f"Ocurrió un error: {e}")
 
         if message.startswith("/give") and (user.username in ownerz or user.username == "Atknz"):
             try:
@@ -873,7 +863,7 @@ class SEA(BaseBot):
                     return
                 await self.highrise.chat(f"{username}'a {value} bilet gönderildi.")
             except Exception as e:
-                print(f"An error occurred: {e}")
+                print(f"Ocurrió un error: {e}")
 
         if message.startswith("/rfav ") and (user.username in ownerz or user.username == "Atknz"):
             try:
@@ -1262,7 +1252,7 @@ class SEA(BaseBot):
                 pass
         except Exception as e:
             print(e)
-            await self.highrise.send_whisper(sender.id, f"An error occurred: {e}. Please notify @Atknz")
+            await self.highrise.send_whisper(sender.id, f"Ocurrió un error: {e}. Please notify @Atknz")
 
     async def add_to_queue(self, query, user):
         """Search for a song and add it to the queue using yt-dlp."""
@@ -1443,7 +1433,7 @@ class SEA(BaseBot):
         while True:
             try:
                 if not self.req_files:
-                    await self.highrise.chat("No song requests left. Type /play to request a song.")
+                    await self.highrise.chat("No quedan canciones solicitadas. Escribe /play para pedir una canción.")
             except:
                 pass
             await asyncio.sleep(277)
@@ -1461,9 +1451,9 @@ class SEA(BaseBot):
                         
                     fix_nowplaying = nowplaying['title']
                     if nowplaying['user']:
-                        await self.highrise.chat(f"🎵 Now playing: {fix_nowplaying}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {nowplaying['audio_length']}\n (requested by @{nowplaying['user']})")
+                        await self.highrise.chat(f"🎵 Reproduciendo ahora: {fix_nowplaying}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {nowplaying['audio_length']}\n (solicitada por @{nowplaying['user']})")
                     else:
-                        await self.highrise.chat(f"🎵 Now playing: {fix_nowplaying}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {nowplaying['audio_length']}")
+                        await self.highrise.chat(f"🎵 Reproduciendo ahora: {fix_nowplaying}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {nowplaying['audio_length']}")
                     self.message.clear()
             except:
                 pass
@@ -1494,7 +1484,7 @@ def get_ordinal(n):
 
 def connect_to_icecast():
     if not STREAM_PASSWORD:
-        print("ICECAST_PASSWORD is missing. Add it as a private environment variable.")
+        print("Falta ICECAST_PASSWORD. Añádela como variable de entorno privada.")
         return None
 
     try:
@@ -1548,7 +1538,7 @@ def start_streaming(bot_instance):
                             # Verify file still exists
                             if os.path.exists(bot_instance.req_files[0]['url']):
                                 audio_file = bot_instance.req_files[0]['url']
-                                print(f"Streaming from queue: {bot_instance.req_files[0]['title']}")
+                                print(f"Transmitiendo desde la cola: {bot_instance.req_files[0]['title']}")
                             else:
                                 print(f"Requested file missing: {bot_instance.req_files[0]['url']}")
                                 bot_instance.req_files.popleft()
@@ -1560,7 +1550,7 @@ def start_streaming(bot_instance):
                             if available_playlist:
                                 erm = random.choice(available_playlist)
                                 audio_file = erm['url']
-                                print(f"Streaming from playlist: {erm['title']}")
+                                print(f"Transmitiendo desde la lista de reproducción: {erm['title']}")
                         
                         # No placeholder audio: close and wait for a real track.
                         if audio_file is None:
@@ -1588,7 +1578,7 @@ def start_streaming(bot_instance):
                     if sock:
                         sock.close()
             else:
-                print("Failed to connect to Icecast server.")
+                print("No se pudo conectar al servidor Icecast.")
 
             time.sleep(5)
     except Exception as e:
@@ -1598,7 +1588,7 @@ def stream_audio(sock, audio_file, bot_instance):
     try:
         # Only print for non-default audio files to reduce spam
         if audio_file not in AUDIO_FILES:
-            print(f"Streaming audio file: {audio_file}")
+            print(f"Transmitiendo archivo de audio: {audio_file}")
         
         # Clear current song info before setting a new one
         bot_instance.now.clear()
@@ -1606,7 +1596,7 @@ def stream_audio(sock, audio_file, bot_instance):
 
         # Check if file exists first
         if not os.path.exists(audio_file):
-            print(f"Audio file not found: {audio_file}")
+            print(f"No se encontró el archivo de audio: {audio_file}")
             return False
 
         if audio_file in AUDIO_FILES:
