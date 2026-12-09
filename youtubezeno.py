@@ -297,7 +297,7 @@ class SEA(BaseBot):
                     room_id=invite_room)
                 await asyncio.sleep(3)
         except Exception as e:
-            await self.highrise.chat(f"Hata: {e}")
+            await self.highrise.chat(f"Error: {e}")
 
     async def color(self: BaseBot, category: str, color_palette: int):
         outfit = (await self.highrise.get_my_outfit()).outfit
@@ -337,7 +337,7 @@ class SEA(BaseBot):
                         return
                     await self.highrise.chat(f"Artículo '{item_name}' se compró correctamente.")
                 except Exception as e:
-                    await self.highrise.chat(f"Error purchasing '{item_name}': {e}")
+                    await self.highrise.chat(f"Error al comprar '{item_name}': {e}")
                     return
 
         new_item = Item(
@@ -429,15 +429,15 @@ class SEA(BaseBot):
             try:
                 await self.invite_all(user)
             except Exception as e:
-                await self.highrise.chat(f"Sorun: {e}")
+                await self.highrise.chat(f"Problema: {e}")
         if not message.lower() == "no":
-            if not message.lower() == "yes":
+            if message.lower() not in ("yes", "sí", "si"):
                 if user.username in self.choices:
                     try:
                         if not user.username in self.wait:
                             self.wait.append(user.username)
-                            await self.highrise.send_whisper(user.id, "Type 'yes' or 'no' to apply changes.")
-                            await self.highrise.send_whisper(user.id, "If you don't respond with 'yes' or 'no' within 10 seconds, the operation will be canceled.")
+                            await self.highrise.send_whisper(user.id, "Escribe 'sí' o 'no' para aplicar los cambios.")
+                            await self.highrise.send_whisper(user.id, "Si no respondes 'sí' o 'no' en 10 segundos, la operación se cancelará.")
                         await asyncio.sleep(10)
                         if user.username in self.choices:
                             del self.choices[user.username]
@@ -453,12 +453,12 @@ class SEA(BaseBot):
                     await self.highrise.send_whisper(user.id, "Operación cancelada.")
                     del self.choices[user.username]
 
-        if message.lower() == "yes":
+        if message.lower() in ("yes", "sí", "si"):
             if user.username == "Atknz" or user.username in ownerz:
                 if user.username in self.choices:
                     new_bitrate = self.choices[user.username]
                     self.bitrate = new_bitrate
-                    await self.highrise.chat(f"Audio bitrate successfully updated to {new_bitrate}.")
+                    await self.highrise.chat(f"La calidad de audio se actualizó correctamente a {new_bitrate}.")
                     del self.choices[user.username]
 
         if message.startswith("/cbit") and (user.username == "Atknz" or user.username in ownerz):
@@ -471,7 +471,7 @@ class SEA(BaseBot):
                     bitrate = parts[1]
                     await self.highrise.chat(f"Are you sure you want to change audio bitrate to {bitrate}?")
                     await self.highrise.send_whisper(user.id, "This may affect the audio stream.\n"
-"Type 'yes' to confirm, 'no' to cancel.")
+"Escribe 'sí' para confirmar o 'no' para cancelar.")
                     self.choices[user.username] = bitrate
                 else:
                     await self.highrise.send_whisper(user.id, "Invalid command, usage: /bitrate [number]k\nExample: /bitrate 256k")
@@ -603,12 +603,12 @@ class SEA(BaseBot):
                             f"🎵 {now}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {audio_length}"
                         )
                 else:
-                    await self.highrise.send_whisper(user.id, f"Song number {index} not found in queue.")
+                    await self.highrise.send_whisper(user.id, f"No se encontró la canción número {index} en la cola.")
             except ValueError:
-                await self.highrise.send_whisper(user.id, "Invalid index format. Please provide a valid number after /dump command.")
+                await self.highrise.send_whisper(user.id, "Formato de índice no válido. Escribe un número válido después del comando /dump.")
             except Exception as e:
                 print(f"Error in /dump command: {e}")
-                await self.highrise.send_whisper(user.id, "Error occurred while processing request.")
+                await self.highrise.send_whisper(user.id, "Ocurrió un error al procesar la solicitud.")
 
         if message.startswith("/now"):
             try:
@@ -626,13 +626,13 @@ class SEA(BaseBot):
                 await self.highrise.send_whisper(user.id, "Nothing is currently playing.")
             except Exception as e:
                 print(f"Error in /now command: {e}")
-                await self.highrise.send_whisper(user.id, "Error occurred while processing request.")
+                await self.highrise.send_whisper(user.id, "Ocurrió un error al procesar la solicitud.")
 
         if message.startswith("/wallet"):
             try:
                 if user.username in user_ticket:
                     if user_ticket[user.username] == 0:
-                        await self.highrise.send_whisper(user.id, f"No tickets left in your wallet. Tip @{self.username} to get tickets.")
+                        await self.highrise.send_whisper(user.id, f"No te quedan boletos. Envía una propina a @{self.username} para obtener más.")
                         return
                     if user_ticket[user.username] == 1:
                         await self.highrise.send_whisper(user.id, f"Only {user_ticket[user.username]} ticket left in your wallet.")
@@ -654,10 +654,10 @@ class SEA(BaseBot):
                     else:
                         await self.highrise.send_whisper(user.id, f"🎵 Next song: {next}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {audio_length}")
                 else: 
-                    await self.highrise.send_whisper(user.id, "No more songs in queue")
+                    await self.highrise.send_whisper(user.id, "No quedan más canciones en la cola.")
             except Exception as e: 
                     print(f"Error in /next command: {e}") 
-                    await self.highrise.send_whisper(user.id, "Error checking queue")
+                    await self.highrise.send_whisper(user.id, "Error al consultar la cola.")
 
         
 
@@ -687,7 +687,7 @@ class SEA(BaseBot):
 
                         await self.highrise.chat(f"🎵 Removed from queue: {fix_rem}\n 🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {rem_length}")
                     else: 
-                        await self.highrise.send_whisper(user.id, f"Song number {get_ordinal(index + 1)} not found in queue.") 
+                        await self.highrise.send_whisper(user.id, f"No se encontró la canción número {get_ordinal(index + 1)} en la cola.") 
                 else:
                     if not self.now:
                         await self.highrise.send_whisper(user.id, "Nothing is currently playing.")
@@ -734,7 +734,7 @@ class SEA(BaseBot):
                     await self.highrise.send_whisper(user.id, "Queue is empty.")
             except Exception as e:
                 print(f"Error in /queue command: {e}")
-                await self.highrise.send_whisper(user.id, "Error checking queue.")
+                await self.highrise.send_whisper(user.id, "Error al consultar la cola.")
 
         if message.startswith("/info ") and (user.username in ownerz or user.username == "Atknz"):
             try:
@@ -791,7 +791,7 @@ class SEA(BaseBot):
                     await self.highrise.send_whisper(user.id, "VIP list is empty.")
             except Exception as e:
                 print(f"Error in /vipz command: {e}")
-                await self.highrise.send_whisper(user.id, "Error while checking queue.")
+                await self.highrise.send_whisper(user.id, "Error al consultar la cola.")
 
         if message.startswith("/remv ") and (user.username in ownerz or user.username == "Atknz"):
             try:
@@ -881,12 +881,12 @@ class SEA(BaseBot):
 
                             await self.highrise.chat(f"🎵 Removed from queue: {fix_rem}\n🎵 ▷ •ı||ıı|ıı|ı||ı|ıı||ı• {rem_length}")
                     else:
-                        await self.highrise.send_whisper(user.id, f"Song not found at position {get_ordinal(parts[1])} in queue.")
+                        await self.highrise.send_whisper(user.id, f"No se encontró la canción en la posición {get_ordinal(parts[1])} de la cola.")
                 else:
-                    await self.highrise.send_whisper(user.id, "Please provide a valid song number to remove.")
+                    await self.highrise.send_whisper(user.id, "Escribe un número de canción válido para eliminarla.")
             except Exception as e:
                 print(f"Error in /rfav command: {e}")
-                await self.highrise.send_whisper(user.id, f"Hata: {e}")
+                await self.highrise.send_whisper(user.id, f"Error: {e}")
 
         if message.startswith("/flist"):
             try: 
@@ -905,7 +905,7 @@ class SEA(BaseBot):
                     await self.highrise.send_whisper(user.id, "Queue is empty.")
             except Exception as e:
                 print(f"Error in /flist command: {e}")
-                await self.highrise.send_whisper(user.id, "Error while checking queue.")
+                await self.highrise.send_whisper(user.id, "Error al consultar la cola.")
 
         if message.startswith("/fav") and (user.username in ownerz or user.username == "Atknz"):
             try:
@@ -968,7 +968,7 @@ class SEA(BaseBot):
                         user_id = user[0].id
                         break
                 if user_id is None:
-                    await self.highrise.send_whisper(user.id,"User not found in room.")
+                    await self.highrise.send_whisper(user.id,"No se encontró al usuario en la sala.")
                     return
                 if user_id in msg:
                     msg.remove(user_id)
@@ -989,7 +989,7 @@ class SEA(BaseBot):
                         user_id = user[0].id
                         break
                 if user_id is None:
-                    await self.highrise.send_whisper(user.id,"User not found in room.")
+                    await self.highrise.send_whisper(user.id,"No se encontró al usuario en la sala.")
                     return
                 if user_id not in msg:
                     msg.append(user_id)
@@ -1031,7 +1031,7 @@ class SEA(BaseBot):
                     else:
                         await self.highrise.chat("This message is already in promo list.")
                 else:
-                    await self.highrise.chat("Please provide a promotional message after the /promo command.")
+                    await self.highrise.chat("Escribe el mensaje promocional después del comando /promo.")
             except Exception as e:
                 print(f"Error in /promo command: {e}")
 
@@ -1045,7 +1045,7 @@ class SEA(BaseBot):
                     else:
                         await self.highrise.chat("This message is not in promo list.")
                 else:
-                    await self.highrise.chat("Please provide a promotional message after the /promo command.")
+                    await self.highrise.chat("Escribe el mensaje promocional después del comando /promo.")
             except Exception as e:
                 print(f"Error in /rpromo command: {e}")
 
@@ -1178,7 +1178,7 @@ class SEA(BaseBot):
                     if not user.username in user_ticket:
                         await self.highrise.send_whisper(user.id, "Welcome to the room <3.\nType /verify to this bot to get free tickets. Each song request costs 1 ticket.")
                         await asyncio.sleep(2)
-                        await self.highrise.send_whisper(user.id, "Type /play 'song' to request a song. Type /help for all commands.")
+                        await self.highrise.send_whisper(user.id, "Escribe /play 'canción' para pedir música. Escribe /help para ver todos los comandos.")
                         await asyncio.sleep(1)
                         await self.highrise.send_whisper(user.id, "If the bot malfunctions, message @Atknz")
                     else:
@@ -1252,7 +1252,7 @@ class SEA(BaseBot):
                 pass
         except Exception as e:
             print(e)
-            await self.highrise.send_whisper(sender.id, f"Ocurrió un error: {e}. Please notify @Atknz")
+            await self.highrise.send_whisper(sender.id, f"Ocurrió un error: {e}. Por favor, informa a @Atknz.")
 
     async def add_to_queue(self, query, user):
         """Search for a song and add it to the queue using yt-dlp."""
