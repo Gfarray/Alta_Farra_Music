@@ -24,6 +24,7 @@ class AltaFarraBot(BaseBot):
 
     def __init__(self):
         self.data = {"users": {}, "vip": {}}
+        self.bot_id = None
         self.admins = {
             clean_username(name)
             for name in os.getenv("ADMIN_USERNAMES", DEFAULT_OWNER).split(",")
@@ -83,6 +84,7 @@ class AltaFarraBot(BaseBot):
         await self.highrise.send_whisper(user_id, message)
 
     async def on_start(self, session_metadata):
+        self.bot_id = session_metadata.user_id
         print("Alta_Farra_Music está conectado (modo social, sin música).")
         await self.say("✨ ¡Alta_Farra_Music está en línea! Escribe !help para ver los comandos.")
 
