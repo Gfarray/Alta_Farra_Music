@@ -1,413 +1,285 @@
-
 import asyncio
 import json
 import os
 import random
 import time
-from urllib.parse import quote
-
-import yt_dlp
+from pathlib import Path
 
 from highrise import BaseBot
 from highrise.models import User
 
+DATA_FILE = Path("alta_farra_data.json")
+DEFAULT_OWNER = "_.ghi0oo"
+GOLD_PER_REWARD = 10
+CREDITS_PER_REWARD = 3
+ROULETTE_COOLDOWN = 24 * 60 * 60
 
-OWNER_USERNAME = "_.ghi0oo"
-DATA_FILE = "music_wallet.json"
-COOLDOWN = 24 * 60 * 60
-MAX_SONG_DURATION = 6 * 60
+
+def clean_username(value):
+    return str(value).strip().lstrip("@").lower()
 
 
 class AltaFarraBot(BaseBot):
+    """Bot social y de administración de HIGHRISE. No incluye funciones musicales."""
 
     def __init__(self):
-        self.queue = []
-        self.current_song = None
-        self.bot_id = None
-        self.wallet = {}
-        self.promo_task = None
-        self.failed_claims = set()
-        self.load_wallet()
-
-    # -------------------------
-    # SALDOS Y DATOS
-    # -------------------------
-
-    def load_wallet(self):
-        if os.path.exists(DATA_FILE):
-            try:
-                with open(DATA_FILE, "r", encoding="utf-8") as file:
-                    self.wallet = json.load(file)
-            except Exception:
-                self.wallet = {}
-
-    def save_wallet(self):
-        with open(DATA_FILE, "w", encoding="utf-8") as file:
-            json.dump(
-                self.wallet,
-                file,
-                ensure_ascii=False,
-                indent=2
-            )
-
-    def get_account(self, username):
-        return self.wallet.setdefault(username, {
-            "gold_remainder": 0,
-            "credits": 0,
-            "last_spin": 0
-        })
-
-    def is_owner(self, user):
-        username = user.username.lower().lstrip("@")
-        return username == OWNER_USERNAME.lower().lstrip("@")
-
-    # -------------------------
-    # COMPROBAR DURACIÓN
-    # -------------------------
-
-    async def check_song_duration(self, song):
-        options = {
-            "quiet": True,
-            "no_warnings": True,
-            "default_search": "ytsearch1",
-            "skip_download": True
+        self.data = {"users": {}, "vip": {}}
+        self.admins = {
+            clean_username(name)
+            for name in os.getenv("ADMIN_USERNAMES", DEFAULT_OWNER).split(",")
+            if name.strip()
         }
+        self.load_data()
 
-        try:
-            def extract():
-                with yt_dlp.YoutubeDL(options) as ydl:
-                    return ydl.extract_info(song, download=False)
-
-            info = await asyncio.to_thread(extract)
-
-            if not info:
-                return None
-
-            if "entries" in info:
-                info = next(iter(info["entries"]), None)
-
-            if not info:
-                return None
-
-            return info.get("duration")
-
-        except Exception as error:
-            print("Error comprobando duración:", error)
-            return None
-
-    # -------------------------
-    # ANUNCIOS AUTOMÁTICOS
-    # -------------------------
-
-    async def promo_loop(self):
-        while True:
+    def load_data(self):
+        if DATA_FILE.exists():
             try:
-                await self.highrise.chat(
-                    "🎶 ¿Quieres oír tu música favorita? "
-                    "Dame 10g y recibes 3 solicitudes🎶 "
-                    "!play [nombre de la canción]"
-                )
+                with DATA_FILE.open("r", encoding="utf-8") as file:
+                    loaded = json.load(file)
+                if isinstance(loaded, dict):
+                    self.data.update(loaded)
+            except (OSError, json.JSONDecodeError) as error:
+                print(f"No se pudieron cargar los datos: {error}")
 
-                await asyncio.sleep(20)
+        # Migración de saldos del bot anterior, si existe el archivo.
+        old_file = Path("music_wallet.json")
+        if old_file.exists() and not self.data.get("users"):
+            try:
+                with old_file.open("r", encoding="utf-8") as file:
+                    old_wallet = json.load(file)
+                for username, old_account in old_wallet.items():
+                    self.data["users"][clean_username(username)] = {
+                        "credits": int(old_account.get("credits", 0)),
+                        "last_spin": float(old_account.get("last_spin", 0)),
+                        "gold_remainder": int(old_account.get("gold_remainder", 0)),
+                    }
+            except (OSError, ValueError, json.JSONDecodeError) as error:
+                print(f"No se pudo migrar el saldo anterior: {error}")
+        self.save_data()
 
-                await self.highrise.chat(
-                    "🎡 ¿Sin tikets? Usa !ruleta y gana de 1-5 "
-                    "¡Buena Suerte🍀!"
-                )
+    def save_data(self):
+        temporary = DATA_FILE.with_suffix(".tmp")
+        with temporary.open("w", encoding="utf-8") as file:
+            json.dump(self.data, file, ensure_ascii=False, indent=2)
+        temporary.replace(DATA_FILE)
 
-            except Exception as error:
-                print("Error en anuncios:", error)
+    def account(self, username):
+        key = clean_username(username)
+        return self.data.setdefault("users", {}).setdefault(
+            key, {"credits": 0, "last_spin": 0, "gold_remainder": 0}
+        )
 
-            await asyncio.sleep(20)
+    def is_admin(self, user):
+        return clean_username(user.username) in self.admins
 
-    # -------------------------
-    # INICIO
-    # -------------------------
+    def vip_active(self, username):
+        expires = self.data.setdefault("vip", {}).get(clean_username(username), 0)
+        return float(expires) > time.time()
+
+    async def say(self, message):
+        await self.highrise.chat(message)
+
+    async def whisper(self, user_id, message):
+        await self.highrise.send_whisper(user_id, message)
 
     async def on_start(self, session_metadata):
-        self.bot_id = session_metadata.user_id
-
-        print("Alta_Farra_Music está conectado.")
-
-        if self.promo_task is None or self.promo_task.done():
-            self.promo_task = asyncio.create_task(
-                self.promo_loop()
-            )
-
-    # -------------------------
-    # PROPINAS
-    # -------------------------
+        print("Alta_Farra_Music está conectado (modo social, sin música).")
+        await self.say("✨ ¡Alta_Farra_Music está en línea! Escribe !help para ver los comandos.")
 
     async def on_tip(self, sender: User, receiver: User, tip):
         try:
-            if receiver.id != self.bot_id:
+            if receiver.id != session_metadata_user_id(self):
                 return
-
-            amount = tip.amount
-
+            amount = int(tip.amount)
             if amount <= 0:
                 return
-
-            account = self.get_account(sender.username)
-
-            total_gold = account["gold_remainder"] + amount
-            new_credits = (total_gold // 10) * 3
-
-            account["gold_remainder"] = total_gold % 10
-            account["credits"] += new_credits
-
-            self.save_wallet()
-
-            await self.highrise.send_whisper(
+            account = self.account(sender.username)
+            total = int(account.get("gold_remainder", 0)) + amount
+            earned = (total // GOLD_PER_REWARD) * CREDITS_PER_REWARD
+            account["gold_remainder"] = total % GOLD_PER_REWARD
+            account["credits"] = int(account.get("credits", 0)) + earned
+            self.save_data()
+            await self.whisper(
                 sender.id,
-                f"🎁 ¡Gracias por enviar {amount}g! "
-                f"Recibiste {new_credits} solicitudes. "
-                f"Saldo: {account['credits']} solicitudes. "
-                f"Oro acumulado: {account['gold_remainder']}g."
+                f"🎁 ¡Gracias por {amount}g! Recibiste {earned} créditos. "
+                f"Saldo actual: {account['credits']}."
             )
-
         except Exception as error:
-            print("Error procesando propina:", error)
-
-    # -------------------------
-    # COMANDOS
-    # -------------------------
+            print(f"Error procesando propina: {error}")
 
     async def on_chat(self, user: User, message: str):
+        text = message.strip()
+        if not text.startswith("!"):
+            return
 
-        command = message.strip()
-        lower = command.lower()
-        username = user.username
+        parts = text.split()
+        command = parts[0].lower()
+        args = parts[1:]
+        username = clean_username(user.username)
 
-        # AYUDA
-        if lower == "!help":
-            await self.highrise.chat(
-                "🎧 ALTA FARRA MUSIC\n"
-                "!play nombre - Solicitar música\n"
-                "!skip - Pasar a la siguiente solicitud\n"
-                "!queue - Ver solicitudes pendientes\n"
-                "!now - Ver solicitud actual\n"
-                "!fallo - Recuperar ticket si no suena\n"
-                "!ruleta - Ganar tickets cada 24h\n"
-                "!help - Mostrar ayuda"
+        if command == "!help":
+            await self.say(
+                "📘 COMANDOS ALTA FARRA\n"
+                "!wallet - Consultar tus créditos\n"
+                "!give @usuario cantidad - Regalar créditos\n"
+                "!ruleta - Ganar créditos cada 24 horas\n"
+                "!rules - Ver las reglas de la sala\n"
+                "!ping - Comprobar el bot\n"
+                "!ahelp - Comandos de administración"
             )
 
-        # RULETA
-        elif lower == "!ruleta":
+        elif command == "!wallet":
+            account = self.account(username)
+            vip_text = " | ⭐ VIP activo" if self.vip_active(username) else ""
+            await self.whisper(
+                user.id,
+                f"💰 Tu saldo: {account['credits']} créditos{vip_text}."
+            )
 
-            account = self.get_account(username)
+        elif command == "!ruleta":
+            account = self.account(username)
             now = time.time()
-
-            remaining = COOLDOWN - (
-                now - account.get("last_spin", 0)
-            )
-
+            remaining = ROULETTE_COOLDOWN - (now - float(account.get("last_spin", 0)))
             if remaining > 0:
                 hours = int(remaining // 3600)
                 minutes = int((remaining % 3600) // 60)
-
-                await self.highrise.send_whisper(
-                    user.id,
-                    f"🎡 Ya jugaste. Vuelve en "
-                    f"{hours}h y {minutes}min."
-                )
+                await self.whisper(user.id, f"🎡 Ya jugaste. Vuelve en {hours}h {minutes}min.")
                 return
-
             prize = random.randint(1, 5)
-
-            account["credits"] += prize
+            account["credits"] = int(account.get("credits", 0)) + prize
             account["last_spin"] = now
+            self.save_data()
+            await self.say(f"🎡 ¡{user.username} ganó {prize} créditos en la ruleta! 🍀")
+            await self.whisper(user.id, f"🎁 Ganaste {prize} créditos. Saldo: {account['credits']}.")
 
-            self.save_wallet()
+        elif command == "!give":
+            if len(args) != 2:
+                await self.whisper(user.id, "Uso correcto: !give @usuario cantidad")
+                return
+            target = clean_username(args[0])
+            try:
+                amount = int(args[1])
+            except ValueError:
+                await self.whisper(user.id, "La cantidad debe ser un número entero.")
+                return
+            if not target or target == username or amount <= 0:
+                await self.whisper(user.id, "Indica otro usuario y una cantidad mayor que cero.")
+                return
+            sender_account = self.account(username)
+            if sender_account["credits"] < amount:
+                await self.whisper(user.id, "No tienes suficientes créditos.")
+                return
+            sender_account["credits"] -= amount
+            receiver_account = self.account(target)
+            receiver_account["credits"] += amount
+            self.save_data()
+            await self.whisper(user.id, f"✅ Enviaste {amount} créditos a @{target}.")
+            await self.say(f"🎁 @{username} regaló {amount} créditos a @{target}.")
 
-            await self.highrise.chat(
-                f"🎡 ¡RULETA ALTA FARRA! "
-                f"@{username} ganó {prize} tickets gratis. "
-                f"¡Felicidades! 🍀"
+        elif command == "!rules":
+            await self.say(
+                "📜 REGLAS DE ALTA FARRA\n"
+                "1. Respeta a todos los usuarios.\n"
+                "2. No hagas spam ni publicidad sin permiso.\n"
+                "3. Sigue las indicaciones del equipo de moderación.\n"
+                "4. Mantén un ambiente divertido y seguro."
             )
 
-            await self.highrise.send_whisper(
+        elif command == "!ping":
+            await self.say("🏓 ¡Estoy activo y funcionando!")
+
+        elif command == "!ahelp":
+            if not self.is_admin(user):
+                await self.whisper(user.id, "⛔ No tienes permiso para usar ese comando.")
+                return
+            await self.whisper(
                 user.id,
-                f"🎁 Ganaste {prize} tickets. "
-                f"Saldo: {account['credits']} solicitudes."
+                "🛠️ ADMINISTRACIÓN\n"
+                "!add @usuario cantidad - Añadir créditos\n"
+                "!rem @usuario cantidad - Quitar créditos\n"
+                "!vip @usuario [días] - Activar VIP\n"
+                "!unvip @usuario - Quitar VIP\n"
+                "!viplist - Ver usuarios VIP activos"
             )
 
-        # SOLICITAR CANCIÓN
-        elif lower.startswith("!play "):
-
-            song = command[6:].strip()
-
-            if not song:
-                await self.highrise.chat(
-                    "🎵 Escribe: !play nombre de canción"
-                )
+        elif command in ("!add", "!rem"):
+            if not self.is_admin(user):
+                await self.whisper(user.id, "⛔ No tienes permiso para usar ese comando.")
                 return
-
-            if not self.is_owner(user):
-                account = self.get_account(username)
-
-                if account["credits"] < 1:
-                    await self.highrise.send_whisper(
-                        user.id,
-                        "❌ No tienes solicitudes disponibles. "
-                        "Envía 10g al bot para recibir 3."
-                    )
-                    return
-
-            await self.highrise.send_whisper(
-                user.id,
-                "🔎 Comprobando la canción y su duración..."
-            )
-
-            duration = await self.check_song_duration(song)
-
-            if duration is None:
-                await self.highrise.send_whisper(
-                    user.id,
-                    "❌ No pude comprobar la canción. "
-                    "Inténtalo de nuevo."
-                )
+            if len(args) != 2:
+                await self.whisper(user.id, f"Uso: {command} @usuario cantidad")
                 return
-
-            if duration > MAX_SONG_DURATION:
-                await self.highrise.send_whisper(
-                    user.id,
-                    "⛔ Tu canción supera el máximo permitido "
-                    "de 6 minutos. Elige otra canción."
-                )
+            target = clean_username(args[0])
+            try:
+                amount = int(args[1])
+            except ValueError:
+                await self.whisper(user.id, "La cantidad debe ser un número entero.")
                 return
-
-            if not self.is_owner(user):
-                account["credits"] -= 1
-                self.save_wallet()
-
-            self.queue.append({
-                "song": song,
-                "user": username
-            })
-
-            if self.current_song is None:
-                self.current_song = self.queue.pop(0)
-
-            link = (
-                "https://www.youtube.com/results?search_query="
-                + quote(song)
-            )
-
-            await self.highrise.chat(
-                f"🎶 {song} añadida a la cola "
-                f"por @{username}."
-            )
-
-            await self.highrise.chat(f"🔗 {link}")
-
-        # DEVOLVER TICKET POR FALLO
-        elif lower == "!fallo":
-
-            failed_index = next(
-                (
-                    i for i, item in enumerate(self.queue)
-                    if item["user"].lower() == username.lower()
-                ),
-                None
-            )
-
-            if failed_index is not None:
-
-                failed_song = self.queue.pop(failed_index)
-
-                account = self.get_account(username)
-                account["credits"] += 1
-
-                self.save_wallet()
-
-                await self.highrise.send_whisper(
-                    user.id,
-                    f"↩️ Tu solicitud '{failed_song['song']}' "
-                    "fue retirada y se te devolvió 1 ticket. "
-                    f"Saldo: {account['credits']} tickets."
-                )
-
-            elif (
-                self.current_song
-                and self.current_song["user"].lower() == username.lower()
-            ):
-
-                failed_song = self.current_song
-
-                self.current_song = (
-                    self.queue.pop(0) if self.queue else None
-                )
-
-                account = self.get_account(username)
-                account["credits"] += 1
-
-                self.save_wallet()
-
-                await self.highrise.send_whisper(
-                    user.id,
-                    f"↩️ Tu solicitud '{failed_song['song']}' "
-                    "fue retirada y se te devolvió 1 ticket. "
-                    f"Saldo: {account['credits']} tickets."
-                )
-
-                if self.current_song:
-                    await self.highrise.chat(
-                        f"⏭️ Siguiente solicitud: "
-                        f"{self.current_song['song']}"
-                    )
-
+            if not target or amount <= 0:
+                await self.whisper(user.id, "Indica un usuario y una cantidad mayor que cero.")
+                return
+            account = self.account(target)
+            if command == "!add":
+                account["credits"] += amount
+                action = "añadidos"
             else:
-                await self.highrise.send_whisper(
-                    user.id,
-                    "❌ No tienes una solicitud pendiente "
-                    "para reclamar."
-                )
+                account["credits"] = max(0, account["credits"] - amount)
+                action = "retirados"
+            self.save_data()
+            await self.whisper(user.id, f"✅ {amount} créditos {action} a @{target}.")
+            await self.say(f"🛠️ Se actualizaron los créditos de @{target}.")
 
-        # SOLICITUD ACTUAL
-        elif lower == "!now":
+        elif command == "!vip":
+            if not self.is_admin(user):
+                await self.whisper(user.id, "⛔ No tienes permiso para usar ese comando.")
+                return
+            if len(args) not in (1, 2):
+                await self.whisper(user.id, "Uso: !vip @usuario [días]")
+                return
+            target = clean_username(args[0])
+            try:
+                days = int(args[1]) if len(args) == 2 else 30
+            except ValueError:
+                await self.whisper(user.id, "Los días deben ser un número entero.")
+                return
+            if not target or days < 1 or days > 365:
+                await self.whisper(user.id, "Elige un usuario y entre 1 y 365 días.")
+                return
+            current_expiry = float(self.data.setdefault("vip", {}).get(target, 0))
+            start = max(time.time(), current_expiry)
+            self.data["vip"][target] = start + days * 86400
+            self.save_data()
+            await self.say(f"⭐ @{target} ahora tiene VIP por {days} días.")
 
-            if self.current_song:
-                await self.highrise.chat(
-                    f"🎵 Solicitud actual: "
-                    f"{self.current_song['song']} "
-                    f"- @{self.current_song['user']}"
-                )
-            else:
-                await self.highrise.chat(
-                    "🎵 No hay solicitudes actuales."
-                )
+        elif command == "!unvip":
+            if not self.is_admin(user):
+                await self.whisper(user.id, "⛔ No tienes permiso para usar ese comando.")
+                return
+            if len(args) != 1:
+                await self.whisper(user.id, "Uso: !unvip @usuario")
+                return
+            target = clean_username(args[0])
+            self.data.setdefault("vip", {}).pop(target, None)
+            self.save_data()
+            await self.say(f"⭐ Se retiró el VIP de @{target}.")
 
-        # COLA
-        elif lower == "!queue":
+        elif command == "!viplist":
+            if not self.is_admin(user):
+                await self.whisper(user.id, "⛔ No tienes permiso para usar ese comando.")
+                return
+            active = [
+                f"@{name}"
+                for name, expiry in self.data.setdefault("vip", {}).items()
+                if float(expiry) > time.time()
+            ]
+            await self.whisper(user.id, "⭐ VIP activos: " + (", ".join(active) if active else "ninguno"))
 
-            if not self.queue:
-                await self.highrise.chat(
-                    "📭 No hay canciones pendientes."
-                )
-            else:
-                songs = "\n".join(
-                    f"{i + 1}. {item['song']} - @{item['user']}"
-                    for i, item in enumerate(self.queue[:5])
-                )
+        elif command.startswith("!play") or command in {"!skip", "!queue", "!now", "!fallo"}:
+            await self.whisper(user.id, "ℹ️ Los comandos de música están desactivados en esta versión.")
 
-                await self.highrise.chat(
-                    "🎶 PRÓXIMAS SOLICITUDES:\n" + songs
-                )
+        else:
+            await self.whisper(user.id, "No reconozco ese comando. Escribe !help.")
+        
 
-        # SALTAR
-        elif lower == "!skip":
-
-            if self.queue:
-                self.current_song = self.queue.pop(0)
-
-                await self.highrise.chat(
-                    f"⏭️ Siguiente solicitud: "
-                    f"{self.current_song['song']}"
-                )
-            else:
-                self.current_song = None
-
-                await self.highrise.chat(
-                    "⏭️ No quedan canciones pendientes."
-                )
+def session_metadata_user_id(bot):
+    return getattr(bot, "bot_id", None)
